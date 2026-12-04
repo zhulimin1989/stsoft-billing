@@ -2,6 +2,10 @@ packages:
   - 'apps/api'
   - 'apps/e2e'
   - 'packages/shared'
+nodeLinker: hoisted
+injectWorkspacePackages: true
+dedupeInjectedDeps: false
+hoistWorkspacePackages: false
 allowBuilds:
   '@alicloud/openapi-core': true
   '@nestjs/core': false
