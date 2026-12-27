@@ -30,14 +30,17 @@ export class CreditExpireProcessor extends WorkerHost implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.queue.add(
-        CREDIT_EXPIRE_JOB,
-        {},
+      // BullMQ 6 removed JobsOptions.repeat; job schedulers replace repeatable jobs.
+      await this.queue.upsertJobScheduler(
+        `${CREDIT_EXPIRE_QUEUE}:repeatable:sweep`,
+        { pattern: '30 0 * * *' },
         {
-          jobId: `${CREDIT_EXPIRE_QUEUE}:repeatable:sweep`,
-          repeat: { pattern: '30 0 * * *' },
-          removeOnComplete: { count: 30 },
-          removeOnFail: { count: 30 },
+          name: CREDIT_EXPIRE_JOB,
+          data: {},
+          opts: {
+            removeOnComplete: { count: 30 },
+            removeOnFail: { count: 30 },
+          },
         },
       );
       this.logger.log(

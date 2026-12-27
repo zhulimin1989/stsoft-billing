@@ -5153,7 +5153,7 @@ describe('BillingAdminService paginated finance reports', () => {
           hasMore: cursor === null,
         };
       });
-    jest.spyOn(service as any, 'buildFinanceTemplatesForGrants')
+    (jest.spyOn(service as any, 'buildFinanceTemplatesForGrants') as any)
       .mockImplementation(async (_month: string, _start: Date, _end: Date, grants: any[]) => {
         const rows = grants[0]?.id === 'grant-page-1'
           ? [summaryRow('01352d9f-864c-49a5-a406-5ba4b7d6516e', '18501268480', '100.005')]
@@ -5614,7 +5614,7 @@ describe('BillingAdminService paginated finance reports', () => {
     const { service } = buildService();
     const exportDirectory = await mkdtemp(join(tmpdir(), 'finance-export-limit-'));
     const filePath = join(exportDirectory, 'limited.csv');
-    const limitSpy = jest.spyOn(service as any, 'assertFinanceExportRowLimit')
+    const limitSpy = (jest.spyOn(service as any, 'assertFinanceExportRowLimit') as any)
       .mockImplementation((rowCount: number) => {
         if (rowCount > 0) throw new BadRequestException('stream row limit reached');
       });
@@ -5736,7 +5736,7 @@ describe('BillingAdminService paginated finance reports', () => {
         serviceStartAt: new Date('2026-05-01T00:00:00.000Z'),
       }),
     ];
-    jest.spyOn(service as any, 'scanFinanceTokenPlanRevenueLines')
+    (jest.spyOn(service as any, 'scanFinanceTokenPlanRevenueLines') as any)
       .mockImplementation(async (_params: unknown, consume: (rows: any[]) => Promise<void>) => {
         await consume([lines[0], lines[1]]);
         await consume([lines[2]]);
@@ -5768,7 +5768,7 @@ describe('BillingAdminService paginated finance reports', () => {
   it('globally sorts revenue details that arrive from different source pages', async () => {
     const { service } = buildService();
     const batches: Record<string, unknown>[][] = [];
-    jest.spyOn(service as any, 'scanFinanceTokenPlanRevenueLines')
+    (jest.spyOn(service as any, 'scanFinanceTokenPlanRevenueLines') as any)
       .mockImplementation(async (_params: unknown, consume: (rows: any[]) => Promise<void>) => {
         await consume([makeTokenPlanRevenueLine({
           orderId: 'order-late',
@@ -7389,7 +7389,7 @@ describe('BillingAdminService paginated finance reports', () => {
       errorMessage: null,
       finishedAt: new Date('2026-06-15T00:01:00Z'),
     });
-    const writeSpy = jest.spyOn(service as any, 'writeFinanceExportCsvFile')
+    const writeSpy = (jest.spyOn(service as any, 'writeFinanceExportCsvFile') as any)
       .mockImplementation(async (params: { path: string }) => {
         await writeFile(params.path, csv, 'utf8');
         return { rowCount: 1, fileSizeBytes: Buffer.byteLength(csv), sha256: 'sha256' };

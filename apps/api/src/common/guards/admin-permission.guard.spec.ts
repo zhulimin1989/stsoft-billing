@@ -23,10 +23,10 @@ describe('AdminPermissionGuard', () => {
   }): void {
     jest
       .spyOn(reflector, 'getAllAndOverride')
-      .mockImplementation((key: string) => {
-        if (key === ADMIN_PERMISSION_KEY) return input.requiredPermissions as never;
-        if (key === ADMIN_NO_PERMISSION_REQUIRED_KEY) return input.noPermissionRequired as never;
-        if (key === ADMIN_PRESET_ROLE_KEY) return input.requiredPresetRoles as never;
+      .mockImplementation((key) => {
+        if (String(key) === ADMIN_PERMISSION_KEY) return input.requiredPermissions as never;
+        if (String(key) === ADMIN_NO_PERMISSION_REQUIRED_KEY) return input.noPermissionRequired as never;
+        if (String(key) === ADMIN_PRESET_ROLE_KEY) return input.requiredPresetRoles as never;
         return undefined as never;
       });
   }

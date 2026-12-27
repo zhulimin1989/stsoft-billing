@@ -18,7 +18,7 @@ import {
 import {
   registerPartnerTransportPolicy,
   registerSecurityPlugins,
-  resolveTrustedProxyHops,
+  resolveOpenApiTrustProxy,
 } from './common/security/security.plugin';
 import { RedisService } from './redis/redis.service';
 import { assertProductionSecrets } from './common/utils/assert-production-secrets';
@@ -31,14 +31,18 @@ function positiveInt(value: string | undefined, fallback: number): number {
 async function bootstrap() {
   assertProductionSecrets();
 
+  // Fastify 5.12+ rejects numeric hop-count trustProxy for security. Positive
+  // OPENAPI_TRUST_PROXY_HOPS therefore requires an explicit trusted proxy
+  // IP/CIDR allowlist; zero keeps the process fail-closed for X-Forwarded-*.
+  const trustProxy = resolveOpenApiTrustProxy(
+    process.env.OPENAPI_TRUST_PROXY_HOPS,
+    process.env.OPENAPI_TRUSTED_PROXY_CIDRS,
+  );
+
   const app = await NestFactory.create<NestFastifyApplication>(
     OpenApiModule,
     new FastifyAdapter({
-      // Trust only the configured number of edge hops. `true` would accept a
-      // client-supplied X-Forwarded-For chain and make IP throttling spoofable.
-      // Fail safe when no deployment topology is declared: a directly
-      // exposed instance must not trust client-supplied forwarding headers.
-      trustProxy: resolveTrustedProxyHops(process.env.OPENAPI_TRUST_PROXY_HOPS, 0),
+      trustProxy,
       bodyLimit: positiveInt(process.env.OPENAPI_BODY_LIMIT_BYTES, 1024 * 1024),
       requestTimeout: positiveInt(process.env.OPENAPI_REQUEST_TIMEOUT_MS, 30_000),
       keepAliveTimeout: positiveInt(process.env.OPENAPI_KEEP_ALIVE_TIMEOUT_MS, 72_000),

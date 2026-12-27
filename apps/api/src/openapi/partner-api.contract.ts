@@ -53,7 +53,7 @@ const currencyCode = () =>
     });
 const httpUrl = (description: string, example: string) =>
   z.string()
-    .regex(/^https?:\/\//i, 'URL 只支持 http 或 https 协议')
+    .regex(/^[hH][tT][tT][pP][sS]?:\/\//, 'URL 只支持 http 或 https 协议')
     .url()
     .openapi({ description, example });
 
@@ -101,7 +101,7 @@ export const partnerOrderStatusSchema = z.enum([
 ]);
 
 export const partnerCreateOrderSchema = partnerUserScopeSchema.extend({
-  tenantId: z.string({ required_error: 'tenantId 不能为空' })
+  tenantId: z.string({ error: 'tenantId 不能为空' })
     .regex(
       /^[^\u0000-\u001F\u007F]*$/,
       'tenantId 不能包含 ASCII 控制字符',

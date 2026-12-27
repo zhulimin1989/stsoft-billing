@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma, PrismaClient, ProductBillingMode, TransactionType } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../prisma/prisma-client';
 import { BillingRepository } from './billing.repository';
 import { BillingService } from './billing.service';
 import { GatewayRequestEventBillingService } from './gateway-request-event-billing.service';
@@ -1731,7 +1732,7 @@ async function ensureEvidenceContractMode(
 }
 
 maybeDescribe('Gateway settlement terminal PostgreSQL proof (integration)', () => {
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClientFromEnv();
 
   beforeAll(async () => {
     const expectedDatabase = process.env.TEST_DATABASE_NAME?.trim();
@@ -2196,7 +2197,7 @@ maybeDescribe('Gateway settlement terminal PostgreSQL proof (integration)', () =
       'ENFORCE',
       'TEST-CONCURRENT-AUTHORITY-ENFORCEMENT',
     );
-    const revoker = new PrismaClient();
+    const revoker = createPrismaClientFromEnv();
     const allowFirstRevokeCommit = promiseGate();
     const firstRevokeHasLock = promiseGate();
     const allowSecondSettlementCommit = promiseGate();

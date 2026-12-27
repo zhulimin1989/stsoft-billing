@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 import { encrypt } from '../src/common/utils/crypto';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 
 async function main() {
   // Guard against accidental production seeding. seed.ts writes dev users,

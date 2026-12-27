@@ -5553,7 +5553,10 @@ describe('BillingService.reserveGatewayBalanceFunding reservation lock scope', (
       const { prisma } = await reserveWith(undefined);
       expect(prisma).toBeDefined();
       const metric = await billingFundingBlockerTotal.get();
-      const seen = metric.values.map((v) => `${v.labels.source}/${v.labels.outcome}`);
+      const seen = metric.values.map((v) => {
+        const labels = v.labels as Record<string, string | number>;
+        return `${labels.source}/${labels.outcome}`;
+      });
       expect(seen).toContain('anchor/miss');
       expect(seen.some((s) => s.startsWith('compare/'))).toBe(true);
     });

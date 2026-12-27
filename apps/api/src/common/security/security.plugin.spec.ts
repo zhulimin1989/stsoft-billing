@@ -13,6 +13,7 @@ import {
   DEFAULT_SECURITY_OPTIONS,
   mergePartnerVaryHeader,
   resolveTrustedProxyHops,
+  resolveOpenApiTrustProxy,
 } from './security.plugin';
 
 @Controller('partner/v1')
@@ -75,6 +76,28 @@ describe('resolveTrustedProxyHops', () => {
     ['not-a-number', 0],
   ])('resolves %s to %d trusted proxy hops', (value, expected) => {
     expect(resolveTrustedProxyHops(value)).toBe(expected);
+  });
+});
+
+describe('resolveOpenApiTrustProxy', () => {
+  it('fail-closes when hop count is zero', () => {
+    expect(resolveOpenApiTrustProxy('0', '127.0.0.1,10.0.0.0/8')).toBe(false);
+    expect(resolveOpenApiTrustProxy(undefined, '127.0.0.1')).toBe(false);
+  });
+
+  it('returns explicit trusted proxy CIDRs when hop trust is enabled', () => {
+    expect(
+      resolveOpenApiTrustProxy('1', ' 127.0.0.1 , 10.0.0.0/8 , '),
+    ).toEqual(['127.0.0.1', '10.0.0.0/8']);
+  });
+
+  it('requires an explicit CIDR allowlist for positive hop counts', () => {
+    expect(() => resolveOpenApiTrustProxy('1', undefined)).toThrow(
+      /OPENAPI_TRUSTED_PROXY_CIDRS/,
+    );
+    expect(() => resolveOpenApiTrustProxy('1', ' , ')).toThrow(
+      /OPENAPI_TRUSTED_PROXY_CIDRS/,
+    );
   });
 });
 

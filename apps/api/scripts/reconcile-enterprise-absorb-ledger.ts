@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 
 type Client = PrismaClient | Prisma.TransactionClient;
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 const ZERO = new Prisma.Decimal(0);
 const RECHARGE_VALIDITY_DAYS = 365;
 const PLAN_FORMAT = 'BALANCE_ENTERPRISE_ABSORB_REPAIR_PLAN_V1' as const;

@@ -11,6 +11,7 @@
  * prevents a duplicated cold-cache after snapshot from masquerading as grant use.
  */
 import { Prisma, PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 import Redis from 'ioredis';
 import {
   LegacyCreditBalanceTransaction,
@@ -429,7 +430,7 @@ export async function main(): Promise<void> {
     process.env.BILLING_CREDIT_BALANCE_BACKFILL_SCOPE_IDS,
   );
 
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClientFromEnv();
   const redis = new Redis({
     host: redisHost,
     port: redisPort,

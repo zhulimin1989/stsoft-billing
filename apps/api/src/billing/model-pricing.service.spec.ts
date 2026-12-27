@@ -788,8 +788,8 @@ describe('ModelPricingService', () => {
     });
 
     it('applies PAYG product multiplier only when product policy is active', async () => {
-      redis.get.mockImplementation(async (key: string) => {
-        if (key === modelPricingCacheKey('gpt-4o')) {
+      redis.get.mockImplementation(async (key) => {
+        if (String(key) === modelPricingCacheKey('gpt-4o')) {
           return JSON.stringify({
             inputPricePerMToken: 10,
             outputPricePerMToken: 30,
@@ -843,8 +843,8 @@ describe('ModelPricingService', () => {
     });
 
     it('keeps product context but skips PAYG policy when price basis is list pricing', async () => {
-      redis.get.mockImplementation(async (key: string) => {
-        if (key === modelPricingCacheKey('gpt-4o')) {
+      redis.get.mockImplementation(async (key) => {
+        if (String(key) === modelPricingCacheKey('gpt-4o')) {
           return JSON.stringify({
             inputPricePerMToken: 10,
             outputPricePerMToken: 30,
@@ -878,8 +878,8 @@ describe('ModelPricingService', () => {
     });
 
     it('历史遗留覆盖价：报价路径忠实重放冻结值（不抛错、不按倍率改价）', async () => {
-      redis.get.mockImplementation(async (key: string) => {
-        if (key === modelPricingCacheKey('custom-model')) {
+      redis.get.mockImplementation(async (key) => {
+        if (String(key) === modelPricingCacheKey('custom-model')) {
           return JSON.stringify({
             inputPricePerMToken: 10,
             outputPricePerMToken: 30,

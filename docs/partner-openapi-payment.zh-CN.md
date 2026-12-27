@@ -20,7 +20,8 @@ Base path: `/partner/v1`
 
 | 环境变量 | 默认值 | 生产建议 |
 | --- | --- | --- |
-| `OPENAPI_TRUST_PROXY_HOPS` | `0` | `0` 表示 OpenAPI 直连、完全不信任客户端 `X-Forwarded-*`；正整数表示从实例到可信入口的**精确**代理跳数。生产环境必须按实际拓扑显式配置，不要扩大信任链，否则客户端可伪造转发 IP，绕过 IP 限流 |
+| `OPENAPI_TRUST_PROXY_HOPS` | `0` | `0` 表示 OpenAPI 直连、完全不信任客户端 `X-Forwarded-*`；正整数表示开启可信代理信任。Fastify 5.12+ 出于安全原因已禁用“按跳数信任”（`trustProxy: number`），此时必须同时配置 `OPENAPI_TRUSTED_PROXY_CIDRS`，否则进程启动失败 |
+| `OPENAPI_TRUSTED_PROXY_CIDRS` | 空 | 可信入口代理的 IP/CIDR 列表，逗号分隔（如 `127.0.0.1/32,10.0.0.0/8`）；仅在 `OPENAPI_TRUST_PROXY_HOPS > 0` 时生效，必须按实际拓扑收窄，禁止任意扩大信任范围 |
 | `OPENAPI_BODY_LIMIT_BYTES` | `1048576`（1 MiB） | Partner 请求都是小 JSON；没有明确业务需求不要提高 |
 | `OPENAPI_REQUEST_TIMEOUT_MS` | `30000` | 与入口网关超时、Publisher 调用预算一起评估，并让外层超时略大于应用超时 |
 | `OPENAPI_RATE_LIMIT_MAX` | `120` | 单 IP 全局窗口上限；按真实流量调优，不要关闭 |

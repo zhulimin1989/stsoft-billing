@@ -794,7 +794,7 @@ describe('PartnerApiController', () => {
         userId: 'user-1',
         tenantId: 'tenant-1',
       }),
-    ).rejects.toThrow('String must contain at most 128 character(s)');
+    ).rejects.toThrow('Too big: expected string to have <=128 characters');
 
     expect(payment.getOrder).not.toHaveBeenCalled();
   });
@@ -1123,7 +1123,7 @@ describe('PartnerApiController', () => {
 
     await expect(controller.provision(req, {
       user: { id: 'external-user' },
-    })).rejects.toThrow('Required');
+    })).rejects.toThrow('Invalid input: expected string, received undefined');
 
     const result = await controller.provision(req, {
       idempotencyKey: 'provision:external-user',

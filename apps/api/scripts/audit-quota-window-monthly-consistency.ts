@@ -11,7 +11,8 @@
  *
  * 运行：ts-node scripts/audit-quota-window-monthly-consistency.ts
  */
-import { PrismaClient, ProductBillingMode } from '@prisma/client';
+import { ProductBillingMode } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 import {
   resolvePlanQuotaRuleViews,
   findCreditWindowConsistencyViolations,
@@ -19,7 +20,7 @@ import {
   type PlanQuotaRuleBinding,
 } from '../src/quota-templates/plan-quota-rule-views';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 
 async function main() {
   const plans = await prisma.plan.findMany({

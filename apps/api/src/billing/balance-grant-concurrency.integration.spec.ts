@@ -12,6 +12,7 @@ import {
 import { BillingService } from './billing.service';
 import { BillingRepository } from './billing.repository';
 import { PrismaService } from '../prisma/prisma.service';
+import { createPrismaClientForUrl } from '../prisma/prisma-client';
 import { RedisService } from '../redis/redis.service';
 import { BillingUserMirrorService } from '../billing-runtime/billing-user-mirror.service';
 import { BillingWorkspaceMirrorService } from '../billing-runtime/billing-workspace-mirror.service';
@@ -156,9 +157,7 @@ function createLockObserver(): PrismaClient {
   const observerUrl = new URL(databaseUrl);
   observerUrl.searchParams.set('connection_limit', '1');
   observerUrl.searchParams.set('pool_timeout', '10');
-  return new PrismaClient({
-    datasources: { db: { url: observerUrl.toString() } },
-  });
+  return createPrismaClientForUrl(observerUrl.toString());
 }
 
 async function assertIsolatedTestDatabase(

@@ -227,6 +227,37 @@ export function resolveTrustedProxyHops(value: string | undefined, fallback = 0)
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+export function resolveTrustedProxyCidrs(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Fastify 5.12+ disabled numeric `trustProxy` hop counts because hop-count-only
+ * trust cannot validate the immediate peer and allows X-Forwarded-* spoofing.
+ * Keep the hop env var as an explicit opt-in gate, but require a concrete
+ * trusted proxy IP/CIDR allowlist whenever it is non-zero.
+ */
+export function resolveOpenApiTrustProxy(
+  hopsValue: string | undefined,
+  trustedProxyCidrsValue: string | undefined,
+  fallback = 0,
+): boolean | string[] {
+  const hops = resolveTrustedProxyHops(hopsValue, fallback);
+  if (hops === 0) {
+    return false;
+  }
+  const cidrs = resolveTrustedProxyCidrs(trustedProxyCidrsValue);
+  if (cidrs.length === 0) {
+    throw new Error(
+      'OPENAPI_TRUST_PROXY_HOPS > 0 requires OPENAPI_TRUSTED_PROXY_CIDRS (comma-separated proxy IPs/CIDRs); Fastify 5.12+ no longer supports hop-count-only trustProxy',
+    );
+  }
+  return cidrs;
+}
+
 export function isExemptPath(url: string, exemptPaths: string[]): boolean {
   const path = url.split('?')[0] || url;
   return exemptPaths.some((p) => {

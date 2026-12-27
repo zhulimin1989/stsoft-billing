@@ -1,5 +1,7 @@
-import tseslint from "@typescript-eslint/eslint-plugin";
-import tsparser from "@typescript-eslint/parser";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { parser: tsparser, plugin: tseslint } = require("../../scripts/load-typescript-eslint.cjs");
 
 export default [
   {

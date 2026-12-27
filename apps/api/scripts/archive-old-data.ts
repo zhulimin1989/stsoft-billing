@@ -12,9 +12,9 @@
  *   ARCHIVE_TRANSACTION_DAYS — balance_transactions 保留天数（默认 365）
  */
 
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 const isDryRun = process.argv.includes('--dry-run');
 const BATCH_SIZE = 1000;
 

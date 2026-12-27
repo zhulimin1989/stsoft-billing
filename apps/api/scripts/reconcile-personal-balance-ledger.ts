@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 import {
   BalanceLedgerRepairPlan,
   BalanceLedgerRepairPlanningProfile,
@@ -12,7 +13,7 @@ import { POSTGRES_UTC_FINANCIAL_CLOCK } from '../src/billing/balance-financial-c
 
 type Client = PrismaClient | Prisma.TransactionClient;
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 
 export const REPAIR_BEFORE_MANIFEST_VERSION = 'BALANCE_LEDGER_REPAIR_BEFORE_V1' as const;
 export const REPAIR_FAILURE_MANIFEST_VERSION = 'BALANCE_LEDGER_REPAIR_FAILURE_V1' as const;

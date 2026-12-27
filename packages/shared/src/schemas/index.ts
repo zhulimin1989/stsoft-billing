@@ -612,7 +612,7 @@ export type InviteAdminMemberInput = z.infer<typeof inviteAdminMemberSchema>;
 
 export const updateAdminMemberSchema = z.object({
   presetRole: z.string().optional(),
-  permissions: z.record(z.boolean()).optional(),
+  permissions: z.record(z.string(), z.boolean()).optional(),
   isActive: z.boolean().optional(),
   roleId: z.string().optional(),
   name: z.string().optional(),

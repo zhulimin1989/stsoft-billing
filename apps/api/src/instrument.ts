@@ -249,7 +249,22 @@ export function buildSentryOptions(env: NodeJS.ProcessEnv): Parameters<typeof Se
     dsn,
     environment: env.NODE_ENV ?? 'development',
     release: env.SENTRY_RELEASE ?? env.GIT_COMMIT_SHA,
-    sendDefaultPii: false,
+    // Sentry 11 replaced sendDefaultPii with per-category dataCollection
+    // controls. Keep default PII collection off and disable request telemetry
+    // categories; beforeSend scrubbing remains the last line of defense.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+    },
 
     // Trace sampling: 10% in prod keeps cost bounded while still catching
     // slow-request patterns. In non-prod we trace everything for debugging.
@@ -265,8 +280,8 @@ export function buildSentryOptions(env: NodeJS.ProcessEnv): Parameters<typeof Se
       // Override the SDK's default Http integration so request bodies never
       // enter Sentry's request scope, even before event processing.
       Sentry.httpIntegration({
-        maxIncomingRequestBodySize: 'none',
-        incomingRequestSpanHook(span, request) {
+        maxRequestBodySize: 'none',
+        onSpanCreated(span, request) {
           if (!request.url) return;
           const safeUrl = stripUrlSecrets(request.url);
           span.setAttribute('http.url', safeUrl);

@@ -30,14 +30,17 @@ export class TicketSlaProcessor extends WorkerHost implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.queue.add(
-        TICKET_SLA_SCAN_JOB,
-        { tick: 'periodic' },
+      // BullMQ 6 removed JobsOptions.repeat; job schedulers replace repeatable jobs.
+      await this.queue.upsertJobScheduler(
+        `${TICKET_SLA_QUEUE}:repeatable:scan`,
+        { pattern: '*/30 * * * *' },
         {
-          jobId: `${TICKET_SLA_QUEUE}:repeatable:scan`,
-          repeat: { pattern: '*/30 * * * *' },
-          removeOnComplete: { count: 50 },
-          removeOnFail: { count: 50 },
+          name: TICKET_SLA_SCAN_JOB,
+          data: { tick: 'periodic' },
+          opts: {
+            removeOnComplete: { count: 50 },
+            removeOnFail: { count: 50 },
+          },
         },
       );
       this.logger.log(

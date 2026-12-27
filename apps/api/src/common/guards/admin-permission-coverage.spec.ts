@@ -1,6 +1,17 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
-import ts from 'typescript';
+import {
+  parseSync,
+  type CallExpression,
+  type ClassDeclaration,
+  type ClassMethod,
+  type Decorator,
+  type Expression,
+  type Module,
+  type PrivateMethod,
+  type PrivateName,
+  type PropertyName,
+} from '@swc/core';
 
 const HTTP_METHOD_DECORATORS = new Set([
   'Get',
@@ -34,43 +45,90 @@ function controllerFiles(dir: string): string[] {
   return result;
 }
 
-function decoratorsOf(node: ts.Node): readonly ts.Decorator[] {
-  return ts.canHaveDecorators(node) ? ts.getDecorators(node) ?? [] : [];
+function decoratorCall(decorator: Decorator): CallExpression | null {
+  return decorator.expression.type === 'CallExpression'
+    ? decorator.expression
+    : null;
 }
 
-function decoratorCall(decorator: ts.Decorator): ts.CallExpression | null {
-  return ts.isCallExpression(decorator.expression) ? decorator.expression : null;
-}
-
-function callName(call: ts.CallExpression): string | null {
-  const expression = call.expression;
-  if (ts.isIdentifier(expression)) return expression.text;
-  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+function expressionName(expression: Expression): string | null {
+  if (expression.type === 'Identifier') return expression.value;
+  if (expression.type === 'ParenthesisExpression') {
+    return expressionName(expression.expression);
+  }
+  if (
+    expression.type === 'MemberExpression' &&
+    expression.property.type === 'Identifier'
+  ) {
+    return expression.property.value;
+  }
   return null;
 }
 
-function hasDecorator(node: ts.Node, names: Set<string>): boolean {
-  return decoratorsOf(node).some((decorator) => {
+function callName(call: CallExpression): string | null {
+  const { callee } = call;
+  if (callee.type === 'Identifier') return callee.value;
+  if (
+    callee.type === 'MemberExpression' &&
+    callee.property.type === 'Identifier'
+  ) {
+    return callee.property.value;
+  }
+  return null;
+}
+
+function hasDecorator(
+  decorators: Decorator[] | undefined,
+  names: Set<string>,
+): boolean {
+  return (decorators ?? []).some((decorator) => {
     const call = decoratorCall(decorator);
     return call ? names.has(callName(call) ?? '') : false;
   });
 }
 
-function usesAdminPermissionGuard(node: ts.Node): boolean {
-  return decoratorsOf(node).some((decorator) => {
+function usesAdminPermissionGuard(decorators: Decorator[] | undefined): boolean {
+  return (decorators ?? []).some((decorator) => {
     const call = decoratorCall(decorator);
     if (!call) return false;
-    return callName(call) === 'UseGuards' &&
-      call.arguments.some((arg) => arg.getText() === 'AdminPermissionGuard');
+    return (
+      callName(call) === 'UseGuards' &&
+      call.arguments.some(
+        (argument) => expressionName(argument.expression) === 'AdminPermissionGuard',
+      )
+    );
   });
 }
 
-function methodName(member: ts.MethodDeclaration): string {
-  const name = member.name;
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
-    return name.text;
+function memberName(key: PropertyName | PrivateName): string {
+  if (key.type === 'PrivateName') return `#${key.id.value}`;
+  if (key.type === 'Identifier' || key.type === 'StringLiteral') return key.value;
+  if (key.type === 'NumericLiteral') return String(key.value);
+  return '<computed>';
+}
+
+function classDeclarations(module: Module): ClassDeclaration[] {
+  const result: ClassDeclaration[] = [];
+  for (const item of module.body) {
+    if (item.type === 'ClassDeclaration') {
+      result.push(item);
+    } else if (
+      item.type === 'ExportDeclaration' &&
+      item.declaration.type === 'ClassDeclaration'
+    ) {
+      result.push(item.declaration);
+    }
   }
-  return name.getText();
+  return result;
+}
+
+function methodsOf(
+  classDeclaration: ClassDeclaration,
+): Array<ClassMethod | PrivateMethod> {
+  return classDeclaration.body.filter(
+    (member): member is ClassMethod | PrivateMethod =>
+      member.type === 'ClassMethod' || member.type === 'PrivateMethod',
+  );
 }
 
 describe('admin permission metadata coverage', () => {
@@ -79,24 +137,33 @@ describe('admin permission metadata coverage', () => {
     const missing: string[] = [];
 
     for (const file of controllerFiles(sourceRoot)) {
-      const source = ts.createSourceFile(
-        file,
-        readFileSync(file, 'utf8'),
-        ts.ScriptTarget.Latest,
-        true,
-      );
-
-      source.forEachChild((node) => {
-        if (!ts.isClassDeclaration(node) || !usesAdminPermissionGuard(node)) return;
-        const classHasPermissionMetadata = hasDecorator(node, ADMIN_PERMISSION_DECORATORS);
-
-        for (const member of node.members) {
-          if (!ts.isMethodDeclaration(member)) continue;
-          if (!hasDecorator(member, HTTP_METHOD_DECORATORS)) continue;
-          if (classHasPermissionMetadata || hasDecorator(member, ADMIN_PERMISSION_DECORATORS)) continue;
-          missing.push(`${relative(sourceRoot, file)}:${node.name?.text ?? '<anonymous>'}.${methodName(member)}`);
-        }
+      const module = parseSync(readFileSync(file, 'utf8'), {
+        syntax: 'typescript',
+        tsx: false,
+        decorators: true,
       });
+
+      for (const classDeclaration of classDeclarations(module)) {
+        if (!usesAdminPermissionGuard(classDeclaration.decorators)) continue;
+        const classHasPermissionMetadata = hasDecorator(
+          classDeclaration.decorators,
+          ADMIN_PERMISSION_DECORATORS,
+        );
+
+        for (const member of methodsOf(classDeclaration)) {
+          const methodDecorators = member.function.decorators;
+          if (!hasDecorator(methodDecorators, HTTP_METHOD_DECORATORS)) continue;
+          if (
+            classHasPermissionMetadata ||
+            hasDecorator(methodDecorators, ADMIN_PERMISSION_DECORATORS)
+          ) {
+            continue;
+          }
+          missing.push(
+            `${relative(sourceRoot, file)}:${classDeclaration.identifier.value}.${memberName(member.key)}`,
+          );
+        }
+      }
     }
 
     expect(missing).toEqual([]);

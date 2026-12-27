@@ -13,8 +13,8 @@
     "lint": "eslint tests/"
   },
   "devDependencies": {
-    "@playwright/test": "1.58.2",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.0"
+    "@playwright/test": "1.66.1",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
   }
 }

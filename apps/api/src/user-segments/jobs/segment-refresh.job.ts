@@ -39,13 +39,17 @@ export class SegmentRefreshProcessor extends WorkerHost implements OnModuleInit 
   async onModuleInit(): Promise<void> {
     try {
       // Cron: at minute 0 every hour. UTC.
-      await this.queue.add(
-        SEGMENT_REFRESH_JOB_NAME,
-        {},
+      // BullMQ 6 removed JobsOptions.repeat; job schedulers replace repeatable jobs.
+      await this.queue.upsertJobScheduler(
+        `${SEGMENT_REFRESH_QUEUE}:repeatable:hourly`,
+        { pattern: '0 * * * *' },
         {
-          repeat: { pattern: '0 * * * *' },
-          removeOnComplete: { count: 24 },
-          removeOnFail: { count: 24 },
+          name: SEGMENT_REFRESH_JOB_NAME,
+          data: {},
+          opts: {
+            removeOnComplete: { count: 24 },
+            removeOnFail: { count: 24 },
+          },
         },
       );
       this.logger.log(

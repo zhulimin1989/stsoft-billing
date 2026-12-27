@@ -6,6 +6,7 @@ import {
   ProductBillingMode,
   TransactionType,
 } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../prisma/prisma-client';
 import { lockFixtureLedgerAndCaptureFinancialNow } from '../billing/balance-financial-clock.integration-fixture';
 import { BillingService } from '../billing/billing.service';
 import { PublisherSyncService } from './publisher-sync.service';
@@ -671,8 +672,8 @@ function expectReservationOnly(
 }
 
 maybeDescribe('Publisher pending admission PostgreSQL snapshot (integration)', () => {
-  const writer = new PrismaClient();
-  const reader = new PrismaClient();
+  const writer = createPrismaClientFromEnv();
+  const reader = createPrismaClientFromEnv();
   const admission = snapshotReader(createService(reader));
   const billing = createBillingService(writer);
 

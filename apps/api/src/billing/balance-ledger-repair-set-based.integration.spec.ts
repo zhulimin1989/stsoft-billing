@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, PrismaClient, TransactionType } from '@prisma/client';
+import { createPrismaClientForUrl } from '../prisma/prisma-client';
 import {
   BOUNDED_STAGE_MAX_JSON_BYTES,
   BOUNDED_STAGE_MAX_ROWS,
@@ -2456,9 +2457,7 @@ maybeDescribe('set-based balance ledger repair SQL (integration)', () => {
   let prisma: PrismaClient;
 
   beforeAll(async () => {
-    prisma = new PrismaClient({
-      datasources: { db: { url: singleConnectionDatabaseUrl() } },
-    });
+    prisma = createPrismaClientForUrl(singleConnectionDatabaseUrl());
     await prisma.$connect();
     await assertIsolatedTestDatabase(prisma);
   });

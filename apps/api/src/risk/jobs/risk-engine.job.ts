@@ -29,14 +29,17 @@ export class RiskEngineProcessor extends WorkerHost implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.queue.add(
-        RISK_ENGINE_SCAN_JOB,
-        { tick: 'periodic' },
+      // BullMQ 6 removed JobsOptions.repeat; job schedulers replace repeatable jobs.
+      await this.queue.upsertJobScheduler(
+        `${RISK_ENGINE_QUEUE}:repeatable:scan`,
+        { pattern: '*/5 * * * *' },
         {
-          jobId: `${RISK_ENGINE_QUEUE}:repeatable:scan`,
-          repeat: { pattern: '*/5 * * * *' },
-          removeOnComplete: { count: 50 },
-          removeOnFail: { count: 50 },
+          name: RISK_ENGINE_SCAN_JOB,
+          data: { tick: 'periodic' },
+          opts: {
+            removeOnComplete: { count: 50 },
+            removeOnFail: { count: 50 },
+          },
         },
       );
       this.logger.log(

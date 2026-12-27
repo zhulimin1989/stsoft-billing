@@ -10,6 +10,7 @@ import { createWriteStream, readFileSync as fsReadFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { performance } from 'node:perf_hooks';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { createPrismaClientForUrl, loadPrismaEnvFiles } from '../src/prisma/prisma-client';
 import JSZip from 'jszip';
 import {
   UNATTRIBUTED_LEDGER_KEY,
@@ -391,9 +392,10 @@ function checkSheets(sheets: Map<string, string[][]>) {
 }
 
 async function main() {
+  loadPrismaEnvFiles();
   const url = process.env.BILLING_DATABASE_URL ?? process.env.DATABASE_URL;
   if (!url) throw new Error('BILLING_DATABASE_URL required');
-  const prisma = new PrismaClient({ datasources: { db: { url } } });
+  const prisma = createPrismaClientForUrl(url);
   const { start, end } = beijingMonthRange(MONTH);
   const unattributed = UNATTRIBUTED_LEDGER_KEY;
 

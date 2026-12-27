@@ -8,11 +8,11 @@ import { UserSegmentsService } from '../user-segments.service';
 
 describe('SegmentRefreshProcessor', () => {
   let processor: SegmentRefreshProcessor;
-  let queue: { add: jest.Mock };
+  let queue: { upsertJobScheduler: jest.Mock };
   let service: { refreshAllDynamic: jest.Mock };
 
   beforeEach(async () => {
-    queue = { add: jest.fn().mockResolvedValue({ id: 'job-1' }) };
+    queue = { upsertJobScheduler: jest.fn().mockResolvedValue({ id: 'job-1' }) };
     service = { refreshAllDynamic: jest.fn() };
 
     // BullMQ's WorkerHost wires up a real Worker on construction unless we
@@ -41,17 +41,18 @@ describe('SegmentRefreshProcessor', () => {
 
   it('onModuleInit schedules a repeatable hourly job', async () => {
     await processor.onModuleInit();
-    expect(queue.add).toHaveBeenCalledTimes(1);
-    const [name, data, opts] = queue.add.mock.calls[0];
-    expect(name).toBe('hourly');
-    expect(data).toEqual({});
-    expect(opts.repeat).toEqual({ pattern: '0 * * * *' });
-    expect(opts.removeOnComplete).toBeDefined();
-    expect(opts.removeOnFail).toBeDefined();
+    expect(queue.upsertJobScheduler).toHaveBeenCalledTimes(1);
+    const [schedulerId, repeatOpts, template] = queue.upsertJobScheduler.mock.calls[0];
+    expect(schedulerId).toBe(`${SEGMENT_REFRESH_QUEUE}:repeatable:hourly`);
+    expect(repeatOpts).toEqual({ pattern: '0 * * * *' });
+    expect(template.name).toBe('hourly');
+    expect(template.data).toEqual({});
+    expect(template.opts.removeOnComplete).toBeDefined();
+    expect(template.opts.removeOnFail).toBeDefined();
   });
 
   it('onModuleInit swallows scheduling errors (does not crash boot)', async () => {
-    queue.add.mockRejectedValueOnce(new Error('redis down'));
+    queue.upsertJobScheduler.mockRejectedValueOnce(new Error('redis down'));
     await expect(processor.onModuleInit()).resolves.toBeUndefined();
   });
 

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 import { decrypt } from '../src/common/utils/crypto';
 import {
   decryptGatewayLocalSecret,
@@ -8,7 +8,7 @@ import {
   resolveGatewayLocalSecretFromEnv,
 } from '../src/common/utils/gateway-secret';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 
 async function main() {
   const encryptionKey = process.env.ENCRYPTION_KEY?.trim();

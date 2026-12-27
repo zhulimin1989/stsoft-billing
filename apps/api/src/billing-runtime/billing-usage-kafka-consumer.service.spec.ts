@@ -152,14 +152,15 @@ describe('BillingUsageKafkaConsumerService', () => {
 
   async function kafkaOutcomeCount(outcome: string): Promise<number> {
     const metric = await billingUsageKafkaMessagesTotal.get();
-    return metric.values.find((value) => value.labels.outcome === outcome)?.value ?? 0;
+    return metric.values.find((value) => (value.labels as Record<string, string | number>).outcome === outcome)?.value ?? 0;
   }
 
   async function hmacOutcomeCount(mode: string, outcome: string): Promise<number> {
     const metric = await billingUsageKafkaHmacVerificationsTotal.get();
-    return metric.values.find((value) => (
-      value.labels.mode === mode && value.labels.outcome === outcome
-    ))?.value ?? 0;
+    return metric.values.find((value) => {
+      const labels = value.labels as Record<string, string | number>;
+      return labels.mode === mode && labels.outcome === outcome;
+    })?.value ?? 0;
   }
 
   // ⚠️ 这份 fixture 是 **billing 自己拥有的结算字段映射样本**，
@@ -1466,9 +1467,10 @@ describe('BillingUsageKafkaConsumerService', () => {
     await expect(hmacOutcomeCount('required', 'unknown_key_id'))
       .resolves.toBe(unknownBefore + 1);
     const metric = await billingUsageKafkaHmacVerificationsTotal.get();
-    const unknown = metric.values.find((value) => (
-      value.labels.mode === 'required' && value.labels.outcome === 'unknown_key_id'
-    ));
+    const unknown = metric.values.find((value) => {
+      const labels = value.labels as Record<string, string | number>;
+      return labels.mode === 'required' && labels.outcome === 'unknown_key_id';
+    });
     expect(Object.keys(unknown?.labels ?? {}).sort()).toEqual(['mode', 'outcome']);
     expect(JSON.stringify(unknown?.labels)).not.toContain('tenant-controlled-unknown-kid');
   });

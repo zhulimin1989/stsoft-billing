@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { createPrismaClientForUrl } from '../prisma/prisma-client';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -105,8 +106,8 @@ describeDatabase('enterprise onboarding contract (real Billing PostgreSQL and HT
   });
   beforeAll(async () => {
     if (!/test/i.test(new URL(databaseUrl!).pathname)) throw new Error('Test database required');
-    prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
-    second = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+    prisma = createPrismaClientForUrl(databaseUrl!);
+    second = createPrismaClientForUrl(databaseUrl!);
     await prisma.user.createMany({ data: [{ id: owner }, { id: other }] });
     service = build(prisma);
     const module = await Test.createTestingModule({

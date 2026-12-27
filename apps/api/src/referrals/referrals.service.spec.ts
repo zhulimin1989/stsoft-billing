@@ -15,7 +15,7 @@ import { RedisService } from '../redis/redis.service';
 import { ReferralsService } from './referrals.service';
 
 function makePrisma() {
-  return {
+  const prisma: any = {
     referralProgram: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -55,9 +55,10 @@ function makePrisma() {
     },
     $transaction: jest.fn(async (fn: any) => {
       // 把 tx 简单转给同一个 prisma mock
-      return fn(this as any);
+      return fn(prisma);
     }),
   };
+  return prisma;
 }
 
 function makeRedis() {

@@ -13,6 +13,10 @@ const patternAllowList = new Map([
     'apps/api/prisma/seed.ts',
     new Set(['manual PrismaClient construction']),
   ],
+  [
+    'apps/api/src/prisma/prisma-client.ts',
+    new Set(['manual PrismaClient construction']),
+  ],
 ]);
 const productionEnvFiles = ['.env.production.example'];
 const forbiddenProductionEnvKeys = new Set([

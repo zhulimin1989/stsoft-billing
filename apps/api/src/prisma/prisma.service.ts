@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient, Prisma } from '@prisma/client';
+import { createPrismaAdapter, loadPrismaEnvFiles } from './prisma-client';
 
 function createSoftDeleteExtension() {
   return {
@@ -81,7 +82,7 @@ export function createBillingAdvisoryLockClient(): PrismaClient | null {
   } catch {
     sessionUrl = `${url}${url.includes('?') ? '&' : '?'}connection_limit=1`;
   }
-  return new PrismaClient({ datasources: { db: { url: sessionUrl } } });
+  return new PrismaClient({ adapter: createPrismaAdapter(sessionUrl) });
 }
 
 /**
@@ -101,12 +102,16 @@ export function requireBillingDatabaseUrl(
   return billingDatabaseUrl;
 }
 
-function createPrismaClientOptions(config?: ConfigService): Prisma.PrismaClientOptions | undefined {
-  const url = resolvePrismaDatasourceUrl(process.env, config);
-  if (!url) return undefined;
-  return {
-    datasources: {
-      db: { url },
-    },
-  };
+function createPrismaClientOptions(config?: ConfigService): Prisma.PrismaClientOptions {
+  let url = resolvePrismaDatasourceUrl(process.env, config);
+  if (!url) {
+    loadPrismaEnvFiles();
+    url = resolvePrismaDatasourceUrl(process.env, config);
+  }
+  if (!url) {
+    throw new Error(
+      'Prisma datasource URL is required: set BILLING_DATABASE_URL or DATABASE_URL',
+    );
+  }
+  return { adapter: createPrismaAdapter(url) };
 }

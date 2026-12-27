@@ -1,6 +1,7 @@
-import { PrismaClient, ProductBillingMode } from '@prisma/client';
+import { ProductBillingMode } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClientFromEnv();
 
 type LegacyResaleConfig = {
   lineCode: 'zhipu_overseas' | 'zhipu_cn';

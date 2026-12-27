@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClientFromEnv } from '../src/prisma/prisma-client';
 
-const p = new PrismaClient();
+const p = createPrismaClientFromEnv();
 const ACCOUNT = '6ad5ab22-add8-48d4-87f8-295781d4ca8d';
 const start = new Date('2026-09-30T16:00:00.000Z');
 const end = new Date('2026-10-31T16:00:00.000Z');

@@ -35,25 +35,30 @@ export class CreditGrantProcessor extends WorkerHost implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     try {
       // Daily 0:00 UTC — run all DAILY_CRON rules.
-      await this.queue.add(
-        CREDIT_GRANT_DAILY_JOB,
-        { triggerType: 'DAILY_CRON' },
+      // BullMQ 6 removed JobsOptions.repeat; job schedulers replace repeatable jobs.
+      await this.queue.upsertJobScheduler(
+        `${CREDIT_GRANT_QUEUE}:repeatable:daily`,
+        { pattern: '0 0 * * *' },
         {
-          jobId: `${CREDIT_GRANT_QUEUE}:repeatable:daily`,
-          repeat: { pattern: '0 0 * * *' },
-          removeOnComplete: { count: 30 },
-          removeOnFail: { count: 30 },
+          name: CREDIT_GRANT_DAILY_JOB,
+          data: { triggerType: 'DAILY_CRON' },
+          opts: {
+            removeOnComplete: { count: 30 },
+            removeOnFail: { count: 30 },
+          },
         },
       );
       // Weekly Mon 0:00 UTC — run all WEEKLY_CRON rules.
-      await this.queue.add(
-        CREDIT_GRANT_WEEKLY_JOB,
-        { triggerType: 'WEEKLY_CRON' },
+      await this.queue.upsertJobScheduler(
+        `${CREDIT_GRANT_QUEUE}:repeatable:weekly`,
+        { pattern: '0 0 * * 1' },
         {
-          jobId: `${CREDIT_GRANT_QUEUE}:repeatable:weekly`,
-          repeat: { pattern: '0 0 * * 1' },
-          removeOnComplete: { count: 12 },
-          removeOnFail: { count: 12 },
+          name: CREDIT_GRANT_WEEKLY_JOB,
+          data: { triggerType: 'WEEKLY_CRON' },
+          opts: {
+            removeOnComplete: { count: 12 },
+            removeOnFail: { count: 12 },
+          },
         },
       );
       this.logger.log(

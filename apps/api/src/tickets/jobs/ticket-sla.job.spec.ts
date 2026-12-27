@@ -13,7 +13,7 @@ describe('TicketSlaProcessor', () => {
   let service: any;
 
   beforeEach(async () => {
-    queue = { add: jest.fn() };
+    queue = { upsertJobScheduler: jest.fn() };
     service = { checkSla: jest.fn() };
     const module = await Test.createTestingModule({
       providers: [
@@ -25,21 +25,25 @@ describe('TicketSlaProcessor', () => {
     processor = module.get(TicketSlaProcessor);
   });
 
-  it('onModuleInit: schedules repeatable job with stable id', async () => {
-    queue.add.mockResolvedValueOnce({ id: 'j1' });
+  it('onModuleInit: schedules repeatable job with stable scheduler id', async () => {
+    queue.upsertJobScheduler.mockResolvedValueOnce({ id: 'j1' });
     await processor.onModuleInit();
-    expect(queue.add).toHaveBeenCalledWith(
-      TICKET_SLA_SCAN_JOB,
-      expect.any(Object),
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      `${TICKET_SLA_QUEUE}:repeatable:scan`,
+      { pattern: '*/30 * * * *' },
       expect.objectContaining({
-        jobId: `${TICKET_SLA_QUEUE}:repeatable:scan`,
-        repeat: { pattern: '*/30 * * * *' },
+        name: TICKET_SLA_SCAN_JOB,
+        data: expect.any(Object),
+        opts: expect.objectContaining({
+          removeOnComplete: { count: 50 },
+          removeOnFail: { count: 50 },
+        }),
       }),
     );
   });
 
-  it('onModuleInit: swallows queue add failure (logged, not thrown)', async () => {
-    queue.add.mockRejectedValueOnce(new Error('redis down'));
+  it('onModuleInit: swallows queue schedule failure (logged, not thrown)', async () => {
+    queue.upsertJobScheduler.mockRejectedValueOnce(new Error('redis down'));
     await expect(processor.onModuleInit()).resolves.toBeUndefined();
   });
 

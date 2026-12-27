@@ -23,10 +23,12 @@ function makeService(configValues: Record<string, unknown> = {}) {
     get: jest.fn((key: string) => configValues[key]),
   } as unknown as jest.Mocked<Pick<ConfigService, 'get'>>;
 
+  // Keep the loose jest.fn() mock surface: ioredis 6 overloads `set` to
+  // Promise<'OK'> in some signatures, which rejects mockResolvedValue(null).
   const redis = {
     set: jest.fn().mockResolvedValue('OK'),
     eval: jest.fn().mockResolvedValue(1),
-  } as unknown as jest.Mocked<Pick<RedisService, 'set' | 'eval'>>;
+  };
 
   const service = new FinanceExportJobWorkerService(
     billingAdmin as unknown as BillingAdminService,

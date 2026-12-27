@@ -20,7 +20,14 @@ describe('buildSentryOptions', () => {
     expect(opts!.tracesSampleRate).toBe(0.1);
     expect(opts!.profileSessionSampleRate).toBe(0.1);
     expect(opts!.environment).toBe('production');
-    expect(opts!.sendDefaultPii).toBe(false);
+    expect(opts!.dataCollection).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+    });
   });
 
   it('returns production sampling when APP_ENV=production', () => {
@@ -102,7 +109,22 @@ describe('buildSentryOptions', () => {
     const processed = await requestData!.processEvent!(
       event,
       {},
-      { getOptions: () => ({ sendDefaultPii: false }) },
+      {
+        getDataCollectionOptions: () => ({
+          userInfo: false,
+          cookies: false,
+          httpHeaders: { request: false, response: false },
+          httpBodies: [],
+          urlQueryParams: false,
+          graphQL: { document: false, variables: false },
+          genAI: { inputs: false, outputs: false },
+          mcp: { inputs: false, outputs: false },
+          databaseQueryData: false,
+          queues: false,
+          stackFrameVariables: false,
+          frameContextLines: 5,
+        }),
+      },
     ) as typeof event & { request?: Record<string, unknown> };
 
     expect(processed.request).toEqual({ method: 'POST' });

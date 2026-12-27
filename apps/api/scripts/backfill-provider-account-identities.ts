@@ -10,6 +10,7 @@ import {
   validateProviderAccountIdentityForProvider,
 } from '../src/provider-account-identity/provider-account-identity.policy';
 import { requireBillingDatabaseUrl } from '../src/prisma/prisma.service';
+import { createPrismaClientForUrl, loadPrismaEnvFiles } from '../src/prisma/prisma-client';
 
 type MappingEntry = {
   id: string;
@@ -200,9 +201,8 @@ export async function runBackfill(
 }
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient({
-    datasourceUrl: requireBillingDatabaseUrl(),
-  });
+  loadPrismaEnvFiles();
+  const prisma = createPrismaClientForUrl(requireBillingDatabaseUrl());
   try {
     await runBackfill(prisma);
   } finally {
